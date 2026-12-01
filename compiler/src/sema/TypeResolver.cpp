@@ -428,8 +428,7 @@ sema::TypeResolver::TypeInfo sema::TypeResolver::evaluateType(Op* node, const Ty
 
 
                 // resolve the member across the scope and the type's impl-scopes;
-                // types without a decl-scope (e.g. builtins like `i32`) resolve
-                // purely against their protocol-impl scopes
+                // types without a decl-scope resolve purely against their protocol-impl scopes
                 IdentInfo* member_id;
                 if (lhs_id_info != nullptr) {
                     const auto& lhs_tab_entry = SymMan.lookupDecl(lhs_id_info);

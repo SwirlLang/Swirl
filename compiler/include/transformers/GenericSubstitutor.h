@@ -19,6 +19,7 @@ public:
     struct SubstitutionContext {
         SubstitutionMap_t map;
         std::string_view  substitution_name;  // the name of the new monomorphized node
+        std::unordered_set<IdentInfo*> changed_ident;
     };
 
 
@@ -77,7 +78,14 @@ public:
             assert(id->full_qualification.front().value);
             return cast<Node>(id);
 
-        } return const_cast<Node*>(transformDefault(node, ctx));
+        }
+
+        if (ctx.changed_ident.contains(node->value)) {
+            auto* id = makeNode<Ident>(*node);
+            id->value = nullptr;
+            return cast<Node>(id);
+        }
+        return const_cast<Node*>(transformDefault(node, ctx));
     }
 
 
@@ -116,14 +124,17 @@ public:
 
 
     Node* transform(const Var* node, SubstitutionContext& ctx) {
+        const auto id_cache = node->var_ident;
         auto* new_node = const_cast<Node*>(transformDefault(node, ctx));
-        // always reset var_ident so SymbolRegistrationPass re-registers them
-        new_node->to<Var>()->var_ident = nullptr;
-        return new_node;
+        if (new_node != node) {
+            ctx.changed_ident.insert(id_cache);
+            new_node->to<Var>()->var_ident = nullptr;
+        } return new_node;
     }
 
 
     Node* transform(const Parameter* node, SubstitutionContext& ctx) {
+        ctx.changed_ident.insert(node->ident);
         auto* new_node = const_cast<Node*>(transformDefault(node, ctx));
         // always reset var_ident so SymbolRegistrationPass re-registers params
         new_node->to<Parameter>()->ident = nullptr;

@@ -99,6 +99,7 @@ protected:
         if (changed) {
             auto new_node = makeNode<Scope>(*node);
             new_node->children = m_Module->internArray<Node*>(new_children);
+            new_node->symbols = nullptr;
             return new_node;
         }
         return node;
