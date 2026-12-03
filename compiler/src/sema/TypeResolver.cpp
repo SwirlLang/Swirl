@@ -304,20 +304,36 @@ sema::TypeResolver::TypeInfo sema::TypeResolver::evaluateType(Op* node, const Ty
                 inferType(node->operands.at(1), ctx);
                 ret.deduced_type = node->operands.at(1)->getSwType();
 
+                // the special case of (T as <Protocol-name>)
                 // casting to a protocol is a scope-selector: the casted value's
                 // static type must implement the protocol, otherwise there is no
                 // impl to select the members from
                 if (ret.deduced_type && ret.deduced_type->getTypeTag() == Type::PROTOCOL) {
                     auto* protocol_ty = ret.deduced_type->to<ProtocolConstraint>();
-                    if (analysis_1.deduced_type &&
-                        !getProtocolInfo(analysis_1.deduced_type, protocol_ty))
-                    {
-                        reportError(ErrCode::PROTOCOL_NOT_IMPLEMENTED, {
-                            .str_1 = protocol_ty->toString(),
-                            .str_2 = analysis_1.deduced_type->toString(),
-                            .location = node->location,
-                        });
-                        return {};
+
+                    if (analysis_1.deduced_type) {
+                        if (analysis_1.deduced_type->containsGeneric()) {
+                            const auto gen_ty = analysis_1.deduced_type->getWrappedTypeOrInstance()->to<GenericType>();
+                            assert(gen_ty);
+
+                            // report an error if the generic parameter isn't constrained by the protocol
+                            if (!gen_ty->constraints.contains(protocol_ty)) {
+                                reportError(ErrCode::GENERIC_NOT_CONSTRAINED, {
+                                    .str_1 = gen_ty->toString(),
+                                    .str_2 = protocol_ty->toString(),
+                                    .location = node->location
+                                }); return {};
+                            }
+                        }
+
+                        else if (!getProtocolInfo(analysis_1.deduced_type, protocol_ty)) {
+                            reportError(ErrCode::PROTOCOL_NOT_IMPLEMENTED, {
+                               .str_1 = protocol_ty->toString(),
+                               .str_2 = analysis_1.deduced_type->toString(),
+                               .location = node->location,
+                               });
+                            return {};
+                        }
                     }
                 }
 

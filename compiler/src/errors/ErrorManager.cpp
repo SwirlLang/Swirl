@@ -141,6 +141,12 @@ inline std::string ErrorManager::generateMessage(const ErrCode code, const Error
                 ctx.str_2, ctx.str_1
             );
 
+        case ErrCode::GENERIC_NOT_CONSTRAINED:
+            return std::format(
+                "The generic `{}` is not constrained by the protocol `{}`",
+                ctx.str_1, ctx.str_2
+            );
+
         case ErrCode::ENUM_TYPE_NOT_INTEGRAL:
             return "Enumeration types must be integral.";
 

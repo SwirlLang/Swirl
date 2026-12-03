@@ -330,6 +330,7 @@ private:
         // register generic params as types and decls in the scope
         for (const auto& child : params) {
             const auto id = scope->symbols->getNewIDInfo(child->name);
+            child->id = id;
             const auto gen_type = new GenericType();
 
             SymMan.registerDecl(id, {.swirl_type = gen_type});

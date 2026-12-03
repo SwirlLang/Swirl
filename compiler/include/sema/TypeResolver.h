@@ -154,7 +154,6 @@ public:
         return true;
     }
 
-
     void postVisit(const Function* node) {
         auto* fn_type = TypeManager.lookupType(node->ident)->to<FunctionType>();
 
@@ -535,6 +534,7 @@ public:
 
 
     void handle(Function* node) {
+        visitAll(node->generic_params);
         if (node->return_type) {
             inferType(node->return_type, {});
         } else node->return_type = makeNode<TypeWrapper>();
@@ -634,6 +634,23 @@ public:
         }
     }
 
+    void handle(const GenericParam* node) {
+        if (IsMonomorphization)
+            return;
+
+        assert(node->id);
+        const auto& tab = SymMan.lookupDecl(node->id);
+
+        // insert constraints into the generic parameter type
+        for (const auto constraint_id : node->constraints) {
+            auto constraint_ty = SymMan.lookupDecl(constraint_id->value)
+                .swirl_type->to<ProtocolConstraint>();
+
+            assert(constraint_ty);
+            tab.swirl_type->to<GenericType>()->constraints.insert(constraint_ty);
+        }
+    }
+
 
     void handle(Var* node) {
         if (node->var_type) {
@@ -714,6 +731,7 @@ public:
 
 
     void handle(const Protocol* node) {
+        visitAll(node->generic_params);
         const auto protocol_ty =
             SymMan.lookupDecl(node->ident).swirl_type->to<ProtocolConstraint>();
 
@@ -961,7 +979,7 @@ public:
                 continue;
             }
 
-            // drop the instance parameter from both sides: it is a placeholder on the
+            // drop the instance parameter from both sides as it is a placeholder on the
             // protocol side and binds to a reference of the implementing type on the
             // impl side, so there is nothing to compare
             std::vector<TypeWrapper*> expected_params;
@@ -1025,13 +1043,14 @@ public:
 
 
     bool preVisit(const Struct* node) {
-        for (const GenericParam* param : node->generic_params) {
+        for (GenericParam* param : node->generic_params) {
             GenericParameters.insert(param->name);
+            visit(param);
         } return true;
     }
 
 
-    void postVisit(Struct* node) {
+    void postVisit(const Struct* node) {
         const auto ty = TypeManager.lookupType(node->ident)->to<StructType>();
         ty->field_types.clear();
 

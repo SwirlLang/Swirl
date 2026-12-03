@@ -64,6 +64,7 @@ enum class ErrCode {
     DUPLICATE_PROTO_IMPL,        // the protocol impl already exists
     PROTO_IMPL_NOT_EXPORTED,     // the protocol impl exists but not exported
     PROTOCOL_NOT_IMPLEMENTED,    // the type does not implement the protocol
+    GENERIC_NOT_CONSTRAINED,     // when a generic isn't constrained by the protocol being used
     ENUM_TYPE_NOT_INTEGRAL,      // enum types should be integral
     ONLY_INTEGRAL_BITWISE,       // only integral bitwise operands are allowed in bitwise operators
     EXPONENTIAL_RHS_INTEGRAL,    // exponential operator's rhs must be of an integral type

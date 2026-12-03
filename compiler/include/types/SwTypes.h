@@ -3,6 +3,7 @@
 #include <format>
 #include <vector>
 #include <cassert>
+#include <unordered_set>
 
 #include "symbols/IdentManager.h"
 #include "errors/ErrorManager.h"
@@ -238,7 +239,7 @@ struct StructType final : Type {
 
 struct GenericType final : Type {
     IdentInfo* id = nullptr;
-    Type* contained_type = nullptr;
+    std::unordered_set<ProtocolConstraint*> constraints;
 
     GenericType(): Type(GENERIC) {}
 
@@ -247,82 +248,17 @@ struct GenericType final : Type {
         return false;
     }
 
-    SwTypes getTypeTag() override {
-        return contained_type ? contained_type->getTypeTag() : GENERIC;
-    }
-
-    unsigned int getBitWidth() override {
-        return contained_type ? contained_type->getBitWidth() :
-            throw std::runtime_error("`GenericType`: `getBitWidth` called on an invalid type!");
-    }
-
-    bool isBoolean() override {
-        return contained_type ? contained_type->isBoolean() : false;
-    }
-
-    bool isIntegral() override {
-        return contained_type ? contained_type->isIntegral() : false;
-    }
-
-    bool isFloatingPoint() override {
-        return contained_type ? contained_type->isFloatingPoint() : false;
-    }
-
-    bool isUnsigned() override {
-        return contained_type ? contained_type->isUnsigned() : false;
-    }
-
-    bool isArrayType() override {
-        return contained_type ? contained_type->isArrayType() : false;
-    }
-
-    bool isPointerType() override {
-        return contained_type ? contained_type->isPointerType() : false;
-    }
-
-    bool isReferenceType() override {
-        return contained_type ? contained_type->isReferenceType() : false;
-    }
-
-    bool isReferenceLikeType() override {
-        return contained_type ? contained_type->isReferenceLikeType() : false;
-    }
-
-    bool isStructType() override {
-        return contained_type ? contained_type->isStructType() : false;
+    [[nodiscard]]
+    bool containsGeneric() override {
+        return true;
     }
 
     [[nodiscard]]
-    bool containsType() const {
-        return contained_type != nullptr;
-    }
-
-    Type* getWrappedType() override {
-        return contained_type ? contained_type->getWrappedType() : nullptr;
-    }
-
-    Type* getWrappedTypeOrInstance() override {
-        return contained_type ? contained_type->getWrappedTypeOrInstance() : this;
-    }
-
-    std::size_t getAggregateSize() override {
-        return contained_type ? contained_type->getAggregateSize() :
-            throw std::runtime_error("`getAggregateSize` called on an unsuitable type.");
-    }
+    SwTypes getTypeTag() override { return GENERIC; }
 
     [[nodiscard]]
     std::string toString() const override {
-        assert(id != nullptr);
-        return contained_type ? contained_type->toString() : id->toString();
-    }
-
-    [[nodiscard]]
-    IdentInfo* getIdent() const override {
-        return contained_type ? contained_type->getIdent() : id;
-    }
-
-    bool containsGeneric() override {
-        return true;
+        return id->toString();
     }
 };
 
@@ -636,9 +572,7 @@ struct TypeBool final : Type {
 
 template<typename To>
 std::add_pointer_t<To> Type::to() {
-    if (this->getTypeTag() == GENERIC && !std::same_as<To, GenericType>) {
-        return dynamic_cast<std::add_pointer_t<To>>(dynamic_cast<GenericType*>(this)->contained_type);
-    } return dynamic_cast<std::add_pointer_t<To>>(this);
+    return dynamic_cast<std::add_pointer_t<To>>(this);
 }
 
 

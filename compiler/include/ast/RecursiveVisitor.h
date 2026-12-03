@@ -116,6 +116,14 @@ private:
 
 
 protected:
+    /// Calls `visit` on each element of the iterable.
+    template <typename T, typename... Args>
+    void visitAll(const T& iterable, Args&&... args) {
+        for (const auto ptr : iterable) {
+            visit(ptr, std::forward<Args>(args)...);
+        }
+    }
+
     template <typename... Args>
     void traverse(Scope* node, Args&&... args) {
         for (auto& child : node->children) {

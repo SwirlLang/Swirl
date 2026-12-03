@@ -88,10 +88,8 @@ llvm::Type* LLVMBackend::llvmCodegen(VoidType*, SwContext) {
 
 
 llvm::Type* LLVMBackend::llvmCodegen(const GenericType* type, const SwContext& context) {
-    if (type->contained_type) {
-        return codegen(type->contained_type, context);
-    } throw std::runtime_error(
-        std::format("GenericType::llvmCodegen: no contained type! id={}",
+    throw std::runtime_error(
+        std::format("GenericType::llvmCodegen called! id={}",
             type->id ? type->id->toString() : "nullptr"));
 }
 
