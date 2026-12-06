@@ -224,6 +224,7 @@ sema::TypeResolver::TypeInfo sema::TypeResolver::evaluateType(Op* node, const Ty
         analysis_2 =
             node->op_type != Op::CAST_OP         &&
             node->op_type != Op::DOT             &&
+            node->op_type != Op::SCOPE_RES       &&
             node->op_type != Op::ASSIGNMENT      ?
             inferType(node->operands.at(1), {.bound_type = analysis_1.deduced_type}) :
             TypeInfo{};
@@ -337,6 +338,32 @@ sema::TypeResolver::TypeInfo sema::TypeResolver::evaluateType(Op* node, const Ty
                     }
                 }
 
+                node->common_type = ret.deduced_type;
+                break;
+            }
+
+            case Op::SCOPE_RES: {
+                const auto cast_node = node->getLHS()->getWrappedNodeOrInstance();
+                assert(cast_node->getNodeType() == ND_OP && cast_node->to<Op>()->op_type == Op::CAST_OP);
+                assert(analysis_1.deduced_type->getTypeTag() == Type::PROTOCOL);
+
+                const auto implementer_ty = inferType(cast_node->to<Op>()->getLHS(), ctx).deduced_type;
+                const auto protocol = analysis_1.deduced_type->to<ProtocolConstraint>();
+
+                if (implementer_ty->containsGeneric()) {
+                    break;
+                }
+
+                const Namespace* impl_scopes[] = {getProtocolInfo(implementer_ty, protocol)->scope};
+                assert(impl_scopes[0] != nullptr);
+
+                const auto matches = SymMan.resolveMember(
+                    impl_scopes,
+                    node->getRHS()->getWrappedNodeOrInstance()->getIdent()->full_qualification.back().name);
+
+                node->getRHS()->getWrappedNodeOrInstance()->getIdent()->value
+                    = !matches.empty() ? matches.at(0).id : nullptr;
+                ret = inferType(node->getRHS(), ctx);
                 node->common_type = ret.deduced_type;
                 break;
             }

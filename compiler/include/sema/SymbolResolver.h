@@ -135,7 +135,7 @@ struct SymbolResolver : SemaVisitor<SymbolResolver> {
 
 
     void handle(const Op* node, Data data) {
-        if (node->op_type == Op::DOT) {
+        if (node->op_type == Op::DOT || node->op_type == Op::SCOPE_RES) {
             // only visit LHS; RHS method-name Ident is handled by TypeResolver::evaluateType(Op*)
             visit(node->operands.at(0), std::move(data));
         } else {

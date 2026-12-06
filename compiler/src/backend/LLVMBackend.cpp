@@ -712,6 +712,10 @@ CGValue LLVMBackend::llvmCodegen(Op* node, SwContext context) {
             return CGValue::rValue(Builder.CreateAShr(lhs, rhs), context.bound_type);
         }
 
+        case Op::SCOPE_RES: {
+            return codegen(node->getRHS(), context);
+        }
+
         case Op::DOT: {
             // `(instance as Protocol).member` -- the cast is a scope-selector that sema
             // resolves to a specific impl method; the receiver is the cast's inner operand.
@@ -936,6 +940,7 @@ CGValue LLVMBackend::llvmCodegen(Ident* node, const SwContext& context) {
 
     // parameters are passed by value
     if (e.is_param) {
+        assert(e.llvm_value);
         return CGValue::rValue(e.llvm_value, e.swirl_type);
     }
 
@@ -977,7 +982,7 @@ CGValue LLVMBackend::llvmCodegen(const Function* node, const SwContext& context)
     if (node->is_extern) {
         if (node->extern_attributes == "C")
             func->setCallingConv(llvm::CallingConv::C);
-        return {};
+        return CGValue::lValue(func, fn_sw_type);
     }
 
     llvm::BasicBlock*   entry_bb = llvm::BasicBlock::Create(LLVMContext, "entry", func);
@@ -997,7 +1002,7 @@ CGValue LLVMBackend::llvmCodegen(const Function* node, const SwContext& context)
         || Builder.GetInsertBlock()->empty())
         Builder.CreateRetVoid();
 
-    return {};
+    return CGValue::lValue(func, fn_sw_type);
 }
 
 
@@ -1306,13 +1311,22 @@ CGValue LLVMBackend::llvmCodegen(FuncCall* node, const SwContext& context) {
     llvm::Function* func = LModule->getFunction(mangleString(fn_name));
 
     if (!func) {
-        [[maybe_unused]] auto fn = llvm::Function::Create(
-            llvm::dyn_cast<llvm::FunctionType>(codegen(TypeManager.lookupType(node->ident->getIdentInfo()), context)),
-            llvm::GlobalValue::ExternalLinkage,
-            mangleString(fn_name),
-            LModule.get()
-            );
-        func = LModule->getFunction(mangleString(fn_name));
+         const auto fn_decl = SymMan.lookupDecl(node->ident->value);
+         if (node->ident->value->getModuleFileHandle() == SwModule->file_handle) {
+             const auto ip = Builder.saveIP();
+             func = llvm::dyn_cast<llvm::Function>(codegen(fn_decl.node_ptr, {}).getLValue());
+             Builder.restoreIP(ip);
+         }
+
+         else {
+            [[maybe_unused]] auto fn = llvm::Function::Create(
+               llvm::dyn_cast<llvm::FunctionType>(codegen(TypeManager.lookupType(node->ident->getIdentInfo()), context)),
+               llvm::GlobalValue::ExternalLinkage,
+               mangleString(fn_name),
+               LModule.get()
+               );
+            func = LModule->getFunction(mangleString(fn_name));
+        }
     }
 
     std::vector<llvm::Value*> arguments{};

@@ -271,6 +271,8 @@ struct Op final : Node {
         SIZEOF,
         TYPEOF,
 
+        SCOPE_RES,
+
         INVALID
     };
 

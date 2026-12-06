@@ -64,6 +64,7 @@ std::unordered_map<Op::OpTag_t, OpInfo> OpInfoTable = {
 
     {Op::INDEXING_OP, {200, OpInfo::LEFT}},
     {Op::DOT, {800, OpInfo::LEFT}},
+    {Op::SCOPE_RES, {800, OpInfo::LEFT}},
 
     {Op::BITWISE_LSHIFT, {45, OpInfo::LEFT}},
     {Op::BITWISE_RSHIFT, {45, OpInfo::LEFT}},
@@ -116,6 +117,7 @@ std::unordered_map<std::pair<Token::TokenValue, int>, Op::OpTag_t, PairHash> OpT
     {{Token::OP_AS, 2}, Op::CAST_OP},
 
     {{Token::OP_DOT, 2},  Op::DOT},
+    {{Token::OP_SCOPE_RES, 2}, Op::SCOPE_RES},
     {{Token::OP_ASSIGN, 2},  Op::ASSIGNMENT},
     {{Token::OP_PLUS_ASSIGN, 2}, Op::ADD_ASSIGN},
     {{Token::OP_MINUS_ASSIGN, 2}, Op::SUB_ASSIGN},

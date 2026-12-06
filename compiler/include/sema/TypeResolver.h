@@ -94,7 +94,7 @@ public:
 
 
     /// Resolves `member` as a member of `primary_scope` and when `owner_type`
-    /// is a type -- of its protocol impl-scopes. Reports NO_SUCH_MEMBER or
+    /// is a type of its protocol impl-scopes. Reports NO_SUCH_MEMBER or
     /// AMBIGUOUS_MEMBER. Returns `nullptr` on failure.
     IdentInfo* resolveMember(const Namespace* primary_scope, Type* owner_type, const std::string_view member) {
         std::vector<const Namespace*> scopes;
