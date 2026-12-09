@@ -136,7 +136,13 @@ public:
     Node* transform(const Parameter* node, SubstitutionContext& ctx) {
         ctx.changed_ident.insert(node->ident);
         auto* new_node = const_cast<Node*>(transformDefault(node, ctx));
-        // always reset var_ident so SymbolRegistrationPass re-registers params
+
+        // parameters must be recreated regardless
+        if (new_node == node) {
+            new_node = makeNode<Parameter>(*node);
+        }
+
+        // reset var_ident so SymbolRegistrationPass registers them as separate entities
         new_node->to<Parameter>()->ident = nullptr;
         return new_node;
     }
@@ -151,6 +157,18 @@ public:
             new_node->expr_type = nullptr;
             return new_node;
         } return cast<Node>(transformDefault(node, ctx));
+    }
+
+    Node* transform(const Op* node, SubstitutionContext& ctx) {
+        switch (node->op_type) {
+            // the scope-res RHS contains a dependent identifier, which can be incorrectly
+            // shared with other monomorphizations even if the LHS contains a generic-dependent
+            case Op::SCOPE_RES:
+                    ctx.changed_ident.insert(node->getRHS()->getIdent()->value);
+                    return const_cast<Node*>(transformDefault(node, ctx));
+            default:
+                return const_cast<Node*>(transformDefault(node, ctx));
+        }
     }
 
 
