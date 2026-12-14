@@ -174,6 +174,7 @@ public:
         const auto index = m_ModMan.getModuleIndex(of->location.source) % ArrayShardsSize;
 
         auto new_ty = std::make_unique<ArrayType>(of, size);
+        new_ty->location.source = of->location.source;
         return m_ArrayInterner.intern(index, key, std::move(new_ty)).get();
     }
 
@@ -185,6 +186,7 @@ public:
         const auto index = m_ModMan.getModuleIndex(of->location.source) % SliceShardsSize;
 
         auto new_ty = std::make_unique<SliceType>(of);
+        new_ty->location.source = of->location.source;
         return m_SliceInterner.intern(index, key, std::move(new_ty)).get();
     }
 
@@ -203,6 +205,7 @@ public:
         const auto index = m_ModMan.getModuleIndex(to->location.source) % ReferenceShardsSize;
 
         auto new_ty = std::make_unique<ReferenceType>(to);
+        new_ty->location.source = to->location.source;
         return m_ReferenceInterner.intern(index, key, std::move(new_ty)).get();
     }
 

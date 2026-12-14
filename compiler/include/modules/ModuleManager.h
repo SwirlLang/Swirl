@@ -71,6 +71,7 @@ public:
 
     /// Create and return a Module object with the given file handle
     Module* insert(sw::FileHandle* file_handle) {
+        assert(file_handle);
         const auto ret = new Module{{
                 .file_handle    = file_handle,
                 .module_manager = *this,
@@ -84,6 +85,7 @@ public:
 
     /// Create a Module entry for `handle` and replace the context's file handle with the given one
     Module* insert(sw::FileHandle* handle, const ModuleContext& context) {
+        assert(handle);
         auto ctx = context;
         ctx.file_handle = handle;
         return insert(ctx);
@@ -92,6 +94,7 @@ public:
 
     /// Create a Module entry for `path` with the given module object
     void insert(sw::FileHandle* path, Module* module) {
+        assert(path);
         if (module->isMainModule()) {
             m_MainModule = module;
         }
@@ -124,6 +127,7 @@ public:
     }
 
     std::size_t getModuleIndex(sw::FileHandle* mod) const {
+        assert(mod);
         return m_ModuleUIDTable.at(mod->getPath());
     }
 

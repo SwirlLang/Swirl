@@ -185,5 +185,11 @@ struct SymbolResolver : SemaVisitor<SymbolResolver> {
             });
         }
     }
+
+    void postVisit(ProtocolImpl* node, const Data& data) {
+        assert(node->children);
+        for (auto* alias : node->type_aliases) {
+        }
+    }
 };
 }
