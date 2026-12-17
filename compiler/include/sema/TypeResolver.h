@@ -825,6 +825,9 @@ public:
                 visit(alias->alias_for);
                 if (alias->alias_for && alias->alias_for->type) {
                     alias_map[alias->alias] = alias->alias_for->type;
+
+                    // register the alias in the type registry
+                    TypeManager.registerType(alias->ident, alias->alias_for->type);
                 }
             }
         }
